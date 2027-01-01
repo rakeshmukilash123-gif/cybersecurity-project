@@ -13,3 +13,34 @@ cybersecurity-project/
 ├── src/
 │   └── main.py
 └── README.md
+```
+
+## How to Run
+
+### Prerequisites
+- Python 3.8 or higher
+
+### Steps
+1. Clone this repository:
+   ```bash
+   git clone [https://github.com/rakeshmukilash123-gif/cybersecurity-project.git](https://github.com/rakeshmukilash123-gif/cybersecurity-project.git)
+   cd cybersecurity-project
+   ```
+2. Run the script:
+   ```bash
+   python src/main.py
+   ```
+3. Choose an option:
+   - **`1`** — Create a new baseline for a target folder (e.g., `./test_folder`).
+   - **`2`** — Verify the folder's integrity against `baseline.json`.
+
+## Example Output
+```text
+--- Integrity Check @ 2027-01-01 21:00:00 ---
+[MODIFIED] ./test_folder/notes.txt
+[ADDED]    ./test_folder/suspicious.sh
+[DELETED]  ./test_folder/config.ini
+```
+
+## Disclaimer
+This tool is built strictly for educational purposes and authorized local testing.
