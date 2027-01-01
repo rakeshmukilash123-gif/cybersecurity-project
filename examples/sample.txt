@@ -1,1 +1,5 @@
-Sample file for File Integrity Monitor baseline testing.
+# Sample configuration for File Integrity Monitor testing
+APP_NAME=cybersecurity-project
+ENV=local-test
+LOG_LEVEL=INFO
+MAX_RETRIES=3
