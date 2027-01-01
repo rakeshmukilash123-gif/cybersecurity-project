@@ -3,15 +3,16 @@
 A lightweight Python security tool that monitors a directory for unauthorized changes—detecting **modified**, **added**, or **deleted** files using **SHA-256 cryptographic hashing**.
 
 ## Features
-- **Baseline Creation:** Scans a target folder recursively and stores every file's SHA-256 hash in `baseline.json`.
-- **Integrity Verification:** Compares current file hashes against the saved baseline and flags changes with a timestamp.
-- **Zero External Dependencies:** Built using only Python's standard library (`hashlib`, `json`, `os`, `datetime`).
+- **Baseline Creation:** Scans a target folder recursively and stores every file's SHA-256 hash, size, and modification time in `baseline.json`.
+- **Integrity Verification:** Compares current file hashes against the saved baseline, flags changes with a UTC timestamp, and supports JSON output (`--json`).
+- **Noise Filtering & Zero External Dependencies:** Skips common ignore directories (`.git`, `__pycache__`, `.venv`, etc.) and uses only Python's standard library (`argparse`, `hashlib`, `json`, `os`, `sys`, `datetime`, `pathlib`).
 
 ## Project Structure
 ```text
 cybersecurity-project/
 ├── src/
 │   └── main.py
+├── .gitignore
 └── README.md
 ```
 
@@ -26,20 +27,25 @@ cybersecurity-project/
    git clone [https://github.com/rakeshmukilash123-gif/cybersecurity-project.git](https://github.com/rakeshmukilash123-gif/cybersecurity-project.git)
    cd cybersecurity-project
    ```
-2. Run the script:
+2. Create a baseline snapshot:
    ```bash
-   python src/main.py
+   python src/main.py init --dir ./test_folder --baseline baseline.json
    ```
-3. Choose an option:
-   - **`1`** — Create a new baseline for a target folder (e.g., `./test_folder`).
-   - **`2`** — Verify the folder's integrity against `baseline.json`.
+3. Verify integrity against the baseline:
+   ```bash
+   python src/main.py verify --dir ./test_folder --baseline baseline.json
+   ```
+   Optional JSON output:
+   ```bash
+   python src/main.py verify --dir ./test_folder --baseline baseline.json --json
+   ```
 
 ## Example Output
 ```text
---- Integrity Check @ 2027-01-01 21:00:00 ---
-[MODIFIED] ./test_folder/notes.txt
-[ADDED]    ./test_folder/suspicious.sh
-[DELETED]  ./test_folder/config.ini
+--- Integrity Check @ 2027-01-01 21:00:00 UTC ---
+[MODIFIED] notes.txt
+[ADDED]    suspicious.sh
+[DELETED]  config.ini
 ```
 
 ## Disclaimer
