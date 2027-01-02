@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Lightweight File Integrity Monitor (FIM) using SHA-256."""
-
 from __future__ import annotations
 
 import argparse
@@ -10,7 +9,7 @@ import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Any
+from typing import Any, Dict
 
 DEFAULT_IGNORE_DIRS = {
     ".git",
@@ -39,24 +38,25 @@ def sha256_file(file_path: Path, chunk_size: int = 65536) -> str:
 def scan_directory(target_dir: Path, ignore_dirs: set[str]) -> Dict[str, Dict[str, Any]]:
     records: Dict[str, Dict[str, Any]] = {}
     root = target_dir.resolve()
-
     for current_root, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in ignore_dirs]
         current_path = Path(current_root)
-
         for filename in sorted(filenames):
             file_path = current_path / filename
             if file_path.is_symlink() or not file_path.is_file():
                 continue
-
             rel_key = file_path.relative_to(root).as_posix()
-            stat = file_path.stat()
+            try:
+                stat = file_path.stat()
+                file_hash = sha256_file(file_path)
+            except OSError as exc:
+                print(f"Warning: skipped unreadable file {rel_key}: {exc}", file=sys.stderr)
+                continue
             records[rel_key] = {
-                "sha256": sha256_file(file_path),
+                "sha256": file_hash,
                 "size": stat.st_size,
                 "mtime": stat.st_mtime,
             }
-
     return records
 
 
@@ -67,16 +67,19 @@ def cmd_init(args: argparse.Namespace) -> int:
         return 1
 
     baseline_path = Path(args.baseline)
-    baseline_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        baseline_path.parent.mkdir(parents=True, exist_ok=True)
+        files = scan_directory(target_dir, DEFAULT_IGNORE_DIRS)
+        payload = {
+            "created_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+            "target_dir": str(target_dir.resolve()),
+            "files": files,
+        }
+        baseline_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    except OSError as exc:
+        print(f"Error: failed to write baseline file: {exc}", file=sys.stderr)
+        return 1
 
-    files = scan_directory(target_dir, DEFAULT_IGNORE_DIRS)
-    payload = {
-        "created_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
-        "target_dir": str(target_dir.resolve()),
-        "files": files,
-    }
-
-    baseline_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"Baseline created: {baseline_path} ({len(files)} files indexed)")
     return 0
 
@@ -92,7 +95,12 @@ def cmd_verify(args: argparse.Namespace) -> int:
         print(f"Error: baseline file not found: {baseline_path}", file=sys.stderr)
         return 1
 
-    baseline_data = json.loads(baseline_path.read_text(encoding="utf-8"))
+    try:
+        baseline_data = json.loads(baseline_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"Error: failed to read baseline file: {exc}", file=sys.stderr)
+        return 1
+
     expected_files: Dict[str, Dict[str, Any]] = baseline_data.get("files", {})
     current_files = scan_directory(target_dir, DEFAULT_IGNORE_DIRS)
 
