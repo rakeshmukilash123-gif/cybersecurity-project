@@ -24,13 +24,21 @@ Unauthorized or silent modifications to critical configuration files, scripts, a
 
 ```text
 cybersecurity-project/
-├── examples/
+├── .github/
+│   └── workflows/
+│       └── verify.yml      # GitHub Actions CI (runs unit tests + verify.sh)
+├── examples/               # Sample directory used for verification and demos
 ├── scripts/
+│   ├── verify.sh           # Bash verification script (Linux / macOS)
+│   └── verify.ps1          # PowerShell verification script (Windows)
 ├── src/
-│   └── main.py
+│   └── main.py             # Core SHA-256 File Integrity Monitor CLI
+├── tests/
+│   └── test_fim.py         # Automated unittest suite
 ├── .gitignore
+├── Dockerfile              # Containerized setup for reproducible runs
 ├── LICENSE
-└── README.md
+└── README.md               # Project documentation and usage guide
 ```
 
 ## How to Run
