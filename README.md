@@ -2,17 +2,32 @@
 
 A lightweight Python security tool that monitors a directory for unauthorized changes—detecting **modified**, **added**, or **deleted** files using **SHA-256 cryptographic hashing**.
 
+## Problem Statement
+
+Unauthorized or silent modifications to critical configuration files, scripts, and binaries on local systems or development repositories often go undetected until a breach or build failure occurs. There is a need for a reliable, zero-dependency Python File Integrity Monitor (FIM) that recursively snapshots a target directory using SHA-256 hashes, file sizes, and modification times, and reports **added**, **modified**, and **deleted** files with UTC timestamps and optional JSON output.
+
+## Where This Problem Statement Is Used
+
+- **Academic & Lab Submissions:** Project reports, lab manuals, viva/demo slides, and coursework portfolios.
+- **Repository Documentation:** Project overview, scope, and reproducibility notes.
+- **Security Reviews & Internships:** Resume context, architecture walkthroughs, and host-based integrity monitoring notes.
+
 ## Features
+
 - **Baseline Creation:** Scans a target folder recursively and stores every file's SHA-256 hash, size, and modification time in `baseline.json`.
 - **Integrity Verification:** Compares current file hashes against the saved baseline, flags changes with a UTC timestamp, and supports JSON output (`--json`).
 - **Noise Filtering & Zero External Dependencies:** Skips common ignore directories (`.git`, `__pycache__`, `.venv`, etc.) and uses only Python's standard library (`argparse`, `hashlib`, `json`, `os`, `sys`, `datetime`, `pathlib`).
 
 ## Project Structure
+
 ```text
 cybersecurity-project/
+├── examples/
+├── scripts/
 ├── src/
 │   └── main.py
 ├── .gitignore
+├── LICENSE
 └── README.md
 ```
 
