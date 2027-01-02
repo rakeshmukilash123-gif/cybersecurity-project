@@ -1,5 +1,7 @@
 # File Integrity Monitor (FIM)
 
+![Verify FIM](https://github.com/rakeshmukilash123-gif/cybersecurity-project/actions/workflows/verify.yml/badge.svg)
+
 A lightweight Python security tool that monitors a directory for unauthorized changes—detecting **modified**, **added**, or **deleted** files using **SHA-256 cryptographic hashing**.
 
 ## Problem Statement
