@@ -1,97 +1,3 @@
-package main
-
-import (
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
-	"flag"
-	"fmt"
-	"io"
-	"io/fs"
-	"os"
-	"path/filepath"
-	"sort"
-	"time"
-)
-
-type FileRecord struct {
-	SHA256  string `json:"sha256"`
-	Size    int64  `json:"size"`
-	ModTime string `json:"mod_time_utc"`
-}
-
-type Report struct {
-	TimestampUTC string   `json:"timestamp_utc"`
-	Directory    string   `json:"directory"`
-	Added        []string `json:"added"`
-	Modified     []string `json:"modified"`
-	Deleted      []string `json:"deleted"`
-	IsClean      bool     `json:"is_clean"`
-}
-
-var ignoreDirs = map[string]bool{
-	".git":        true,
-	"__pycache__": true,
-	".venv":       true,
-	"node_modules": true,
-}
-
-func hashFile(path string) (string, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(h.Sum(nil)), nil
-}
-
-func scanDirectory(root string) (map[string]FileRecord, error) {
-	records := make(map[string]FileRecord)
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			if ignoreDirs[d.Name()] {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		rel, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
-		}
-		info, err := d.Info()
-		if err != nil {
-			return err
-		}
-		sum, err := hashFile(path)
-		if err != nil {
-			return err
-		}
-		records[filepath.ToSlash(rel)] = FileRecord{
-			SHA256:  sum,
-			Size:    info.Size(),
-			ModTime: info.ModTime().UTC().Format(time.RFC3339),
-		}
-		return nil
-	})
-	return records, err
-}
-
-func writeJSON(path string, v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(path, data, 0644)
-}
-
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "Usage: go run main.go <init|verify> [--dir path] [--baseline file]")
@@ -99,10 +5,13 @@ func main() {
 	}
 
 	subcmd := os.Args[1]
-	fs := flag.NewFlagSet(subcmd, flag.ExitOnError)
-	dir := fs.String("dir", "../examples", "Directory to scan")
-	baseline := fs.String("baseline", "baseline.json", "Baseline JSON file")
-	_ = fs.Parse(os.Args[2:])
+	cmdFlags := flag.NewFlagSet(subcmd, flag.ExitOnError)
+	dir := cmdFlags.String("dir", "../examples", "Directory to scan")
+	baseline := cmdFlags.String("baseline", "baseline.json", "Baseline JSON file")
+	if err := cmdFlags.Parse(os.Args[2:]); err != nil {
+		fmt.Fprintf(os.Stderr, "Flag parse error: %v\n", err)
+		os.Exit(1)
+	}
 
 	switch subcmd {
 	case "init":
